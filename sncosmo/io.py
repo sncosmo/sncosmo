@@ -1,6 +1,7 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 """Functions for supernova light curve I/O"""
 
+import inspect
 import json
 import math
 import os
@@ -491,6 +492,11 @@ READERS = {'ascii': _read_ascii,
            'salt2-old': _read_salt2_old}
 
 
+def _reader_kwargs(readfunc):
+    """Names of the optional keyword arguments accepted by a reader."""
+    return list(inspect.signature(readfunc).parameters)[1:]
+
+
 def read_lc(file_or_dir, format='ascii', **kwargs):
     """Read light curve data for a single supernova.
 
@@ -574,6 +580,20 @@ def read_lc(file_or_dir, format='ascii', **kwargs):
     except KeyError:
         raise ValueError("Reader not defined for format {0!r}. Options: "
                          .format(format) + ", ".join(READERS.keys()))
+
+    # Keyword arguments are format-specific: point to the right format(s)
+    # rather than letting the reader fail with a bare "unexpected keyword".
+    for key in kwargs:
+        if key not in _reader_kwargs(readfunc):
+            formats = [name for name, func in READERS.items()
+                       if key in _reader_kwargs(func)]
+            msg = ("read_lc() got an unexpected keyword argument {0!r} for "
+                   "format={1!r}".format(key, format))
+            if formats:
+                msg += ("; {0!r} is only available for ".format(key) +
+                        " or ".join("format={0!r}".format(name)
+                                    for name in formats))
+            raise TypeError(msg)
 
     if format == 'salt2-old':
         meta, data = readfunc(file_or_dir, **kwargs)

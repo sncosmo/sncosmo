@@ -6,6 +6,7 @@ from os.path import dirname, join
 from tempfile import NamedTemporaryFile, mkdtemp
 
 import numpy as np
+import pytest
 from astropy import wcs
 from astropy.io import fits
 from astropy.table import Table
@@ -161,6 +162,15 @@ def test_read_salt2_cov():
                     [[0.867712297284, 0.01139998771, 0.01119398747],
                      [0.01139998771, 2.03512047975, 0.01190299234],
                      [0.01119398747, 0.01190299234, 1.3663344852]])
+
+
+def test_read_lc_wrong_format_kwarg():
+    # Format-specific keywords name the format(s) that accept them (#405).
+    fname = join(dirname(__file__), "data", "lc-03D4ag.list")
+    with pytest.raises(TypeError, match="only available for format='salt2'"):
+        sncosmo.read_lc(fname, expand_bands=True)
+    with pytest.raises(TypeError, match="unexpected keyword argument 'foo'"):
+        sncosmo.read_lc(fname, format='salt2', foo=True)
 
 
 def test_read_salt2_old():
