@@ -107,6 +107,18 @@ def test_salt2colorlaw_vs_python():
     np.testing.assert_allclose(colorlaw(wave), colorlaw_python(wave))
 
 
+def test_salt2colorlaw_accepts_integer_and_scalar_wavelengths():
+    """Integer lists and a scalar must match a float64 wavelength array."""
+
+    colorlaw_coeffs = [-0.504294, 0.787691, -0.461715, 0.0815619]
+    colorlaw_range = (2800., 7000.)
+    colorlaw = SALT2ColorLaw(colorlaw_range, colorlaw_coeffs)
+
+    floating = colorlaw(np.array([4000.0, 4100.0]))
+    assert_allclose(colorlaw([4000, 4100]), floating)
+    assert_allclose(colorlaw(4000), floating[:1])
+
+
 def test_salt2colorlaw_pickle():
 
     colorlaw_coeffs = [-0.504294, 0.787691, -0.461715, 0.0815619, 0.0, 0.0]
