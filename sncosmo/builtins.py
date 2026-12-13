@@ -590,6 +590,37 @@ for filt in ['u', 'g', 'r', 'i', 'z']:
     _BANDPASSES.register_loader(name, load_bandpass_remote_aa,
                                 args=(relpath,), meta=skymapper_meta)
 
+# OGLE-IV
+ogle4_meta = {
+    'filterset': 'ogle4',
+    'retrieved': '13 December 2026',
+    'dataurl': 'https://ogle.astrouw.edu.pl/main/OGLEIV/mosaic.html',
+    'description': ('OGLE-IV mean filter transmission times the e2v '
+                    'CCD44-82 QE specification (no optics or atmosphere).')}
+for filt in ['V', 'I']:
+    name = 'ogle4::' + filt.lower()
+    relpath = 'bandpasses/ogle4/ogle4.{}'.format(filt)
+    _BANDPASSES.register_loader(name, load_bandpass_remote_aa,
+                                args=(relpath,), meta=ogle4_meta)
+
+# MOA: MOA-II 1.8 m with MOA-cam3, and the earlier MOA-cam2
+moa_meta = {
+    'retrieved': '13 December 2026',
+    'dataurl': ('http://svo2.cab.inta-csic.es/svo/theory/fps/'
+                'index.php?mode=browse&gname=MOA')}
+moa2_meta = dict(moa_meta, filterset='moa2', description=(
+    'MOA-II filter transmission from SVO, digitized from Fig. 1 of '
+    'Cordwell et al. (2022) (filter only).'))
+moacam2_meta = dict(moa_meta, filterset='moa', description=(
+    'MOA-cam2 filter transmission from SVO (filter only).'))
+for name, fname, meta in [('moa2::v', 'moa2.V', moa2_meta),
+                          ('moa2::r', 'moa2.R', moa2_meta),
+                          ('moa2::i', 'moa2.I', moa2_meta),
+                          ('moa::blue', 'moa.Blue', moacam2_meta),
+                          ('moa::red', 'moa.Red', moacam2_meta)]:
+    _BANDPASSES.register_loader(name, load_bandpass_remote_aa,
+                                args=('bandpasses/moa/' + fname,), meta=meta)
+
 # =============================================================================
 # interpolators
 
