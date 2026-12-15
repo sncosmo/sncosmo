@@ -8,6 +8,11 @@ sncosmo v1.0 will continue to work with any v1.x version. However,
 exact results may differ between versions in the 1.x series. (For
 example, due to changes in integration method.)
 
+v2.13.3 (2026-12-15)
+====================
+
+- Add OGLE-IV and MOA filters (#427)
+
 v2.13.2 (2026-11-23)
 ====================
 

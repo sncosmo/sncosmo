@@ -7,7 +7,7 @@ import os
 
 from astropy.config import ConfigItem, ConfigNamespace
 
-__version__ = "2.13.2"
+__version__ = "2.13.3"
 
 
 def test(
