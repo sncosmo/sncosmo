@@ -441,17 +441,18 @@ cdef class SALT2ColorLaw(object):
         self.pprime_hi = self.coeffs[0] + polyval(dcoeffs, self.ncoeffs-1,
                                                   self.l_hi)
 
-    def __call__(self, double[:] wave):
+    def __call__(self, wave):
         cdef:
+            double[:] w = np.atleast_1d(np.asarray(wave, dtype=np.float64))
             double l
             int i, n
             np.ndarray[np.float64_t, ndim=1] out
 
-        n = wave.shape[0]
+        n = w.shape[0]
         out = np.empty(n, dtype=np.float64)
 
         for i in range(n):
-            l = (wave[i] - SALT2CL_B) / SALT2CL_V_MINUS_B
+            l = (w[i] - SALT2CL_B) / SALT2CL_V_MINUS_B
 
             # Blue side
             if l < self.l_lo:
