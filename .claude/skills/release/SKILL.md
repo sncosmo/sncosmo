@@ -185,10 +185,29 @@ Dry run: report the most recent results for the stand-in SHA; trigger nothing.
 
 Dry run: show the notes and command; do not run it.
 
-## Step 6: Follow-up (no checkpoint)
+## Step 6: Follow-up
 
 1. Link the release-triggered upload run, retrying for up to 3 minutes:
    `gh run list --workflow upload_to_pypi.yml --event release --commit $BUMP_SHA --json url,status`.
-2. Remind the maintainer: once the upload finishes, conda-forge's bot opens a
+2. **Tag tests.** Publishing pushes the tag, which starts a second Tests run
+   on `$BUMP_SHA`, separate from the one in step 4. Find it by tag name,
+   retrying for up to 3 minutes (then report that it did not start):
+   `gh run list --workflow run_tests.yml --branch vX.Y.Z --event push --commit $BUMP_SHA --json databaseId,status,conclusion,url`.
+   `gh run watch <ID> --exit-status` in the background, for up to 60 minutes.
+   `gh run watch` can exit early on a network error, so confirm
+   `status == completed` with `gh run view <ID> --json status,conclusion,jobs`
+   before reporting, and resume watching if it is still running.
+   - **Passed:** say so, with the link.
+   - **Failed:** the release is already public, so do not delete or move the
+     tag. Read the log (`gh run view <ID> --log-failed`), report the failing
+     job and test, and say whether it matches "Known CI flakiness" in
+     `CLAUDE.md`. Note that the PyPI upload does not depend on this run.
+     **Checkpoint:** options: rerun the failed jobs
+     (`gh run rerun <ID> --failed`) / leave it. If a rerun fails the same
+     way, report it as reproducible and do not offer another.
+3. Do not report the release as fully passing until the tag tests pass.
+4. Remind the maintainer: once the upload finishes, conda-forge's bot opens a
    PR at https://github.com/conda-forge/sncosmo-feedstock/pulls; merge it
    when its tests pass. ReadTheDocs `stable` updates on its own.
+
+Dry run: print the commands; there is no tag run to watch.
