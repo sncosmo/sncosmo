@@ -42,7 +42,7 @@ without an explicit yes; tagging a commit that has not passed CI.
 | 3 | **Commit, push, start wheel build.** Show the diff; commit `Prepare for vX.Y.Z`; push directly to `master` (maintainer decision: no PR); dispatch the build-only wheel workflow once `master` is confirmed to be the bump SHA. | Approve commit, push, and wheel build |
 | 4 | **Checks.** The push triggers the Tests workflow; watch the run for that exact SHA (`gh run watch`). Wait for every check run on the SHA to complete, watch the wheel build started in step 3, and confirm the ReadTheDocs `latest` build for that commit succeeded. Any failure stops the release. | Approve to continue |
 | 5 | **Release.** Show the exact `gh release create vX.Y.Z --target <SHA> --title "vX.Y.Z (YYYY-MM-DD)" --notes <entry>` with notes taken from the history entry. Publishing triggers the PyPI upload. | Explicit yes required |
-| 6 | **Follow-up.** Link the PyPI upload run, watch the Tests run triggered by the new tag until it finishes, then remind about merging the conda-forge feedstock PR when the bot opens it. | Only if the tag tests fail: rerun or leave |
+| 6 | **Follow-up.** Watch the PyPI upload run and the Tests run triggered by the new tag until both finish, then remind about merging the conda-forge feedstock PR when the bot opens it. Failures and timeouts are reported but do not end the step. | Only if a run fails: rerun or leave; after a failed rerun, retry or stop, with a recommendation |
 
 ## Decisions
 
@@ -51,6 +51,8 @@ Maintainer:
 - Behind origin: pull automatically. Ahead or diverged: ask.
 - The version bump is pushed directly to `master`; CI runs on that push before
   tagging.
+- Reruns in step 6 have no fixed limit. After each failed rerun the skill
+  offers retry or stop, with a recommendation and the reason for it.
 
 Builder's calls (open to change):
 - Running the wheel build in step 4 catches packaging failures before the
@@ -65,3 +67,9 @@ Builder's calls (open to change):
   can fail after the first passed. This happened with v2.13.3 (#428) and went
   unnoticed until GitHub sent a failure email. It is a report, not a gate: the
   tag and release are already public by then.
+- Step 6 also waits for the PyPI upload, and the release is "fully passing"
+  only if both runs succeed. Linking the upload without checking it could hide
+  a release that never reached PyPI.
+- A known flake that fails repeatedly is not called reproducible. The v2.13.3
+  tag run failed twice on `test_bandfluxcov` (#428) although the same commit
+  passed on `master`.

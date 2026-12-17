@@ -187,27 +187,56 @@ Dry run: show the notes and command; do not run it.
 
 ## Step 6: Follow-up
 
-1. Link the release-triggered upload run, retrying for up to 3 minutes:
-   `gh run list --workflow upload_to_pypi.yml --event release --commit $BUMP_SHA --json url,status`.
-2. **Tag tests.** Publishing pushes the tag, which starts a second Tests run
-   on `$BUMP_SHA`, separate from the one in step 4. Find it by tag name,
-   retrying for up to 3 minutes (then report that it did not start):
-   `gh run list --workflow run_tests.yml --branch vX.Y.Z --event push --commit $BUMP_SHA --json databaseId,status,conclusion,url`.
-   `gh run watch <ID> --exit-status` in the background, for up to 60 minutes.
-   `gh run watch` can exit early on a network error, so confirm
-   `status == completed` with `gh run view <ID> --json status,conclusion,jobs`
-   before reporting, and resume watching if it is still running.
-   - **Passed:** say so, with the link.
-   - **Failed:** the release is already public, so do not delete or move the
-     tag. Read the log (`gh run view <ID> --log-failed`), report the failing
-     job and test, and say whether it matches "Known CI flakiness" in
-     `CLAUDE.md`. Note that the PyPI upload does not depend on this run.
-     **Checkpoint:** options: rerun the failed jobs
-     (`gh run rerun <ID> --failed`) / leave it. If a rerun fails the same
-     way, report it as reproducible and do not offer another.
-3. Do not report the release as fully passing until the tag tests pass.
-4. Remind the maintainer: once the upload finishes, conda-forge's bot opens a
-   PR at https://github.com/conda-forge/sncosmo-feedstock/pulls; merge it
-   when its tests pass. ReadTheDocs `stable` updates on its own.
+The release is already public, so **nothing here stops the release**: on a
+failure or timeout, report it and carry on to the remaining items. This
+overrides "Any failure stops the release" and "stop and report" in the Rules.
+Never delete or move the tag.
 
-Dry run: print the commands; there is no tag run to watch.
+1. **Find both runs** that publishing started on `$BUMP_SHA`, retrying for up
+   to 3 minutes each (then report that the run did not start). Link them.
+   - **PyPI upload:**
+     `gh run list --workflow upload_to_pypi.yml --event release --commit $BUMP_SHA --json databaseId,status,conclusion,url`.
+   - **Tag tests**, a second Tests run separate from the one in step 4, found
+     by tag name:
+     `gh run list --workflow run_tests.yml --branch vX.Y.Z --event push --commit $BUMP_SHA --json databaseId,status,conclusion,url`.
+2. **Watch both** with `gh run watch <ID> --exit-status` in the background,
+   for up to 60 minutes each. `gh run watch` can exit early on a network
+   error, so confirm `status == completed` with
+   `gh run view <ID> --json status,conclusion,attempt,jobs` before reporting,
+   and resume watching if it is still running. Still unfinished after 60
+   minutes: report it as unfinished, with the link.
+3. **Report each result** with its link. Passed means
+   `conclusion == success`; anything else (`failure`, `cancelled`,
+   `timed_out`, `startup_failure`, ...) is a failure. For a failure, read
+   `gh run view <ID> --log-failed` and report the failing job and test. If
+   that log is empty, report the conclusion and the unsuccessful jobs from
+   the `jobs` output.
+   - **Tag tests:** say whether the failure matches "Known CI flakiness" in
+     `CLAUDE.md`, and that the PyPI upload does not depend on this run.
+   - **PyPI upload:** say that the version may be missing or incomplete on
+     PyPI, and list the files that are there:
+     `curl -s https://pypi.org/pypi/sncosmo/X.Y.Z/json`. If any are, do not
+     offer a rerun: PyPI refuses re-uploads, so the maintainer has to decide
+     how to add the missing files.
+4. **Checkpoint for each failed run:** options: rerun the failed jobs
+   (`gh run rerun <ID> --failed`) / leave it.
+   - **After a rerun,** wait until `attempt` is higher than before (for up to
+     3 minutes), so the old result is not read as the new one. Then repeat
+     items 2 and 3 with a new 60-minute limit.
+   - **If the rerun also fails,** ask again, every time: retry / stop. Put
+     your recommendation first, marked "(Recommended)", and say why, based on
+     how the attempts compare: the same or a different failure, a known flake
+     or not, and what another attempt could show. There is no fixed limit on
+     retries; the maintainer decides.
+   - **Repeated failures of a known flake** are not evidence of a regression:
+     say that it failed again and still matches, and link its issue if there
+     is one. Call a failure reproducible only if it repeats the same way and
+     matches no known flake.
+5. Do not report the release as fully passing until both the PyPI upload and
+   the tag tests have passed. Otherwise say which one has not.
+6. Always remind the maintainer, whatever the results above: once the upload
+   finishes, conda-forge's bot opens a PR at
+   https://github.com/conda-forge/sncosmo-feedstock/pulls; merge it when its
+   tests pass. ReadTheDocs `stable` updates on its own.
+
+Dry run: print the commands; there are no release runs to watch.
