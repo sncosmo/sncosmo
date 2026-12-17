@@ -493,8 +493,18 @@ READERS = {'ascii': _read_ascii,
 
 
 def _reader_kwargs(readfunc):
-    """Names of the optional keyword arguments accepted by a reader."""
-    return list(inspect.signature(readfunc).parameters)[1:]
+    """Names of the optional keyword arguments accepted by a reader.
+
+    Returns None if they cannot be determined: the reader takes ``**kwargs``
+    or has no signature (some builtins and C callables).
+    """
+    try:
+        params = list(inspect.signature(readfunc).parameters.values())
+    except (ValueError, TypeError):
+        return None
+    if any(p.kind is p.VAR_KEYWORD for p in params):
+        return None
+    return [p.name for p in params[1:]]
 
 
 def read_lc(file_or_dir, format='ascii', **kwargs):
@@ -583,10 +593,12 @@ def read_lc(file_or_dir, format='ascii', **kwargs):
 
     # Keyword arguments are format-specific: point to the right format(s)
     # rather than letting the reader fail with a bare "unexpected keyword".
+    # Readers whose keywords are unknown are not checked or suggested.
+    accepted = _reader_kwargs(readfunc)
     for key in kwargs:
-        if key not in _reader_kwargs(readfunc):
+        if accepted is not None and key not in accepted:
             formats = [name for name, func in READERS.items()
-                       if key in _reader_kwargs(func)]
+                       if key in (_reader_kwargs(func) or [])]
             msg = ("read_lc() got an unexpected keyword argument {0!r} for "
                    "format={1!r}".format(key, format))
             if formats:

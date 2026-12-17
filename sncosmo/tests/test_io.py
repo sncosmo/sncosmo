@@ -173,6 +173,39 @@ def test_read_lc_wrong_format_kwarg():
         sncosmo.read_lc(fname, format='salt2', foo=True)
 
 
+def test_read_lc_custom_reader_var_kwargs(monkeypatch):
+    # Readers that take **kwargs decide for themselves what they accept.
+    def reader(f, **kwargs):
+        return kwargs, {'time': [1.]}
+
+    monkeypatch.setitem(sncosmo.io.READERS, 'custom', reader)
+    data = sncosmo.read_lc(StringIO(), format='custom', foo=1)
+    assert data.meta['foo'] == 1
+
+    # They are not suggested, as they may not use the keyword.
+    with pytest.raises(TypeError, match="keyword argument 'foo'") as err:
+        sncosmo.read_lc(StringIO(), format='ascii', foo=1)
+    assert 'custom' not in str(err.value)
+
+
+def test_read_lc_custom_reader_no_signature(monkeypatch):
+    # inspect.signature raises ValueError for some builtins and C callables.
+    class Reader:
+        @property
+        def __signature__(self):
+            raise ValueError("no signature found")
+
+        def __call__(self, f, foo=None):
+            return {'foo': foo}, {'time': [1.]}
+
+    monkeypatch.setitem(sncosmo.io.READERS, 'custom', Reader())
+    data = sncosmo.read_lc(StringIO(), format='custom', foo=1)
+    assert data.meta['foo'] == 1
+
+    with pytest.raises(TypeError, match="keyword argument 'foo'"):
+        sncosmo.read_lc(StringIO(), format='ascii', foo=1)
+
+
 def test_read_salt2_old():
     dname = join(dirname(__file__), "data", "SNLS3-04D3gx")
     data = sncosmo.read_lc(dname, format="salt2-old")
