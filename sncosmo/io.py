@@ -261,11 +261,12 @@ def _read_ascii(f, delim=None, metachar='@', commentchar='#'):
         if not readingdata:
             # Read metadata
             if line[0] == metachar:
-                pos = line.find(' ')  # Find first space.
-                if pos in [-1, 1]:  # Space must exist and key must exist.
+                # The value is empty if nothing follows the key.
+                key, _, val = line[1:].partition(' ')
+                if len(key) == 0:  # Key must exist.
                     raise ValueError('Incorrectly formatted metadata line: ' +
                                      line)
-                meta[line[1:pos]] = _cast_str(line[pos:])
+                meta[key] = _cast_str(val)
                 continue
 
             # Read header line
@@ -335,11 +336,12 @@ def _read_salt2(name_or_obj, read_covmat=False, expand_bands=False):
         if not readingdata:
             # Read metadata
             if line[0] == '@':
-                pos = line.find(' ')  # Find first space.
-                if pos in [-1, 1]:  # Space must exist and key must exist.
+                # The value is empty if nothing follows the key.
+                key, _, val = line[1:].partition(' ')
+                if len(key) == 0:  # Key must exist.
                     raise ValueError('Incorrectly formatted metadata line: ' +
                                      line)
-                meta[line[1:pos]] = _cast_str(line[pos:])
+                meta[key] = _cast_str(val)
                 continue
 
             # Read header line

@@ -241,6 +241,29 @@ def test_roundtripping():
         os.unlink(f.name)
 
 
+def test_roundtripping_empty_meta_value():
+    """An empty string in the metadata can be written and read back."""
+    data = Table(lcdata, meta={'a': 1, 'b': '', 'c': 'one'})
+    for format in ['json', 'ascii', 'salt2']:
+        f = NamedTemporaryFile(delete=False)
+        f.close()  # close to ensure that we can open it in write_lc()
+
+        sncosmo.write_lc(data, f.name, format=format, raw=True,
+                         pedantic=False)
+        result = sncosmo.read_lc(f.name, format=format)
+
+        assert dict(result.meta) == data.meta
+
+        os.unlink(f.name)
+
+
+def test_read_lc_meta_without_key():
+    for format in ['ascii', 'salt2']:
+        f = StringIO("@ 1\ntime band flux fluxerr zp zpsys\n")
+        with pytest.raises(ValueError, match='metadata line'):
+            sncosmo.read_lc(f, format=format)
+
+
 def test_write_lc_salt2():
     """Extra test to see if column renaming works"""
     f = NamedTemporaryFile(delete=False)
