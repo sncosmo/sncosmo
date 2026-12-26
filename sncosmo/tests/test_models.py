@@ -1,5 +1,6 @@
 # Licensed under a 3-clause BSD style license - see LICENSES
 
+import copy
 from io import StringIO
 
 import scipy
@@ -9,6 +10,7 @@ from numpy.testing import assert_allclose, assert_approx_equal
 
 import sncosmo
 from sncosmo import registry
+from sncosmo.salt2utils import BicubicInterpolator
 
 
 def flatsource():
@@ -273,6 +275,27 @@ class TestSALT3Source:
                              [0.,   0., 0.04, 0.05, 0.],
                              [0.,   0., 0.,   0.,  0.05]])
         assert_allclose(result, expected)
+
+    def test_bandflux_rcov_negative_variance(self):
+        """Negative interpolated variances are replaced by a relative variance
+        of 0.0001, whatever the flux units of the model (#434)."""
+
+        phase = np.linspace(0., 100., 10)
+        wave = np.linspace(1000., 10000., 100)
+        vals = np.ones([len(phase), len(wave)], dtype=np.float64)
+
+        # Fluxes of real SALT3 models are tiny, so their squares are too.
+        source = copy.deepcopy(self.source)
+        source._model['M0'] = BicubicInterpolator(phase, wave, 1e-15 * vals)
+        source._model['LCRV00'] = BicubicInterpolator(phase, wave,
+                                                      -1e-32 * vals)
+        source.set(x1=0.0)
+
+        band = np.array([sncosmo.get_bandpass('bessellb')])
+        result = source.bandflux_rcov(band, np.array([10.]))
+
+        # cd^2 = 0.04, plus the floor on the relative variance
+        assert_allclose(result, [[0.0401]])
 
     def test_flux_accepts_integer_wavelengths(self):
         integer = self.source.flux(0, [4000, 4100])
