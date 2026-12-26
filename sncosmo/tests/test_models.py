@@ -1,5 +1,6 @@
 # Licensed under a 3-clause BSD style license - see LICENSES
 
+import pickle
 from io import StringIO
 
 import scipy
@@ -307,6 +308,22 @@ class TestModel:
         ans = max(self.model.source.minwave() * (1.+z),
                   self.model.effects[0].minwave())
         assert self.model.minwave() == ans
+
+    def test_pickle_keeps_parameters_linked(self):
+        model = sncosmo.Model(source=flatsource(),
+                              effects=[sncosmo.CCM89Dust()] * 2,
+                              effect_frames=['free', 'obs'],
+                              effect_names=['lens', 'mw'])
+        model.set(z=0.5, t0=3., amplitude=2., lensz=0.2, mwebv=0.1)
+        new = pickle.loads(pickle.dumps(model))
+        assert new.param_names == model.param_names
+        assert_allclose(new.parameters, model.parameters)
+
+        # Changes to the model must reach the source and effects.
+        new.set(amplitude=4., mwebv=0.3)
+        assert new.source.get('amplitude') == 4.
+        assert new.effects[1].get('ebv') == 0.3
+        assert model.source.get('amplitude') == 2.
 
     def test_maxwave(self):
         # at redshift zero, should be determined by source maxwave (20000)
