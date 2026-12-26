@@ -1939,6 +1939,12 @@ class Model(_ModelBase):
     def __deepcopy__(self, memo):
         return cp(self)
 
+    def __setstate__(self, state):
+        # Pickling turns the views set up by `_sync_parameter_arrays` into
+        # independent arrays, so link the parameters again.
+        self.__dict__.update(state)
+        self._sync_parameter_arrays()
+
 
 class PropagationEffect(_ModelBase):
     """Abstract base class for propagation effects.
