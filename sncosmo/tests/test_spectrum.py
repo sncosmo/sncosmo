@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+import astropy.units as u
 from astropy.table import Table
 from numpy.testing import assert_allclose
 
@@ -40,6 +41,45 @@ def test_bin_edges_log():
     spec = sncosmo.Spectrum(wave, flux)
 
     assert_allclose(wave, spec.wave, rtol=1.e-5)
+
+
+@pytest.mark.parametrize('unit', [
+    u.Jy,  # conversion to F_lambda depends on the wavelength
+    u.W / u.m**2 / u.um,  # conversion is the same for all wavelengths
+])
+def test_unit_conversion_fluxcov(unit):
+    """The covariance has to be converted like products of two fluxes."""
+    wave = np.linspace(4000., 8000., 5)
+    flux = np.array([1., 2., 3., 4., 5.])
+    fluxcov = 0.01 * np.outer(flux, flux) + np.diag(0.1 * flux)
+
+    spec = sncosmo.Spectrum(wave, flux, fluxcov=fluxcov, unit=unit)
+
+    scale = (np.ones(5) * unit).to_value(
+        u.erg / u.s / u.cm**2 / u.AA, u.spectral_density(wave * u.AA))
+    assert_allclose(spec.flux, scale * flux)
+    assert_allclose(spec.fluxcov, scale * scale[:, None] * fluxcov)
+
+    # Uncorrelated uncertainties are the same in either form.
+    fluxerr = 0.1 * flux
+    spec_err = sncosmo.Spectrum(wave, flux, fluxerr=fluxerr, unit=unit)
+    spec_cov = sncosmo.Spectrum(wave, flux, fluxcov=np.diag(fluxerr**2),
+                                unit=unit)
+    assert_allclose(spec_cov.fluxcov, spec_err.fluxcov)
+
+
+def test_rebin_without_uncertainties():
+    """Uncertainties are optional, also for rebinning."""
+    bin_edges = np.array([4000., 4100., 4200., 4300., 4400.])
+    flux = np.array([1., 3., 5., 9.])
+    new_bin_edges = np.array([4000., 4200., 4400.])
+
+    spec = sncosmo.Spectrum(bin_edges=bin_edges, flux=flux, time=3.)
+    rebinned = spec.rebin(bin_edges=new_bin_edges)
+
+    assert_allclose(rebinned.flux, [2., 7.])
+    assert rebinned.time == 3.
+    assert not rebinned.has_uncertainties()
 
 
 @pytest.mark.might_download
