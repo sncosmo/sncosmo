@@ -1156,13 +1156,16 @@ class SALT3Source(SALT2Source):
         # v is supposed to be variance but can go negative
         # due to interpolation.  Correct negative values to some small
         # number. (at present, use prescription of snfit : set
-        # negatives to 0.0001)
-        v[v < 0.0] = 0.0001
+        # negatives to 0.0001).  Unlike in SALT2Source, v is in units of
+        # flux squared here, so the correction is applied to the relative
+        # variance below.
+        negative = v < 0.0
 
         # avoid warnings due to evaluating 0. / 0. in f0 / ftot
         with np.errstate(invalid='ignore'):
             # turn M0+x1*M1 error into a relative error
             result = v/ftot**2.
+        result[negative] = 0.0001
 
         # treat cases where ftot is negative the same as snfit
         result[ftot <= 0.0] = 10000.
