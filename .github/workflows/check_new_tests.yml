@@ -1,0 +1,43 @@
+# Check that each pull request has a test that fails without it.
+# CONTRIBUTING.md has the policy.
+
+name: New-tests check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  new-tests:
+    name: New-tests check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        # Checks out the PR merged into master: HEAD^1 is master.
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Run and compare
+        # Fails only if something goes wrong, such as an install error.
+        id: compare
+        run: python .github/scripts/check_new_tests.py HEAD^1 HEAD
+      # close_inactive_prs.py looks for this file's name and the next step's
+      # name. Keep them in sync.
+      - name: Report the result
+        # Fails only if the change doesn't meet the rule.
+        env:
+          VERDICT: ${{ steps.compare.outputs.verdict }}
+          REASON: ${{ steps.compare.outputs.reason }}
+        run: |
+          echo "$VERDICT: $REASON"
+          if [ "$VERDICT" = fail ]; then
+            echo "::error title=New-tests check::$REASON"
+            exit 1
+          fi
