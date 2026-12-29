@@ -1,0 +1,36 @@
+# Close pull requests whose author has been inactive for 21 days.
+# CONTRIBUTING.md has the policy.
+#
+# Only reports to the job summary unless the repository variable
+# PR_AUTOCLOSE_LIVE is "true".
+#
+# close_inactive_prs.py looks for the name of check_new_tests.yml and of its
+# "Report the result" step. Keep them in sync.
+
+name: Close inactive PRs
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  close:
+    if: github.repository == 'sncosmo/sncosmo'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        # Checks out this repository's own branch, never a PR.
+        uses: actions/checkout@v7
+      - name: Close or report inactive PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_AUTOCLOSE_LIVE: ${{ vars.PR_AUTOCLOSE_LIVE }}
+        run: python3 .github/scripts/close_inactive_prs.py
