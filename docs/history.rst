@@ -8,6 +8,12 @@ sncosmo v1.0 will continue to work with any v1.x version. However,
 exact results may differ between versions in the 1.x series. (For
 example, due to changes in integration method.)
 
+v2.13.4 (2026-12-29)
+====================
+
+- Fix error when SALT2 and SALT3 models are given integer wavelengths (#421)
+- Improve the read_lc() error for a keyword the chosen format does not support, naming the formats that accept it (#426, #430)
+
 v2.13.3 (2026-12-15)
 ====================
 
