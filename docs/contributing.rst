@@ -2,8 +2,8 @@
 Contributing
 ************
 
-The `contribution policy`_ on GitHub says what a pull request needs and when it
-may be closed. This page covers how to make one.
+Contributions are welcome. The `contribution policy`_ on GitHub says what a pull
+request needs and when it may be closed. This page covers how to make one.
 
 .. _`contribution policy`: https://github.com/sncosmo/sncosmo/blob/master/CONTRIBUTING.md
 
@@ -182,9 +182,23 @@ you add new functionality to SNCosmo, you should write a test for that
 functionality. All of the tests can be found in the ``sncosmo/tests``
 directory.
 
-A test should fail without your change and pass with it. This is checked on
-every PR. To run the same check locally, commit your work and then, from within
-the SNCosmo directory, run::
+At least one test should fail without your change and pass with it. This is
+checked on every PR.
+
+Some changes don't need a test:
+
+- documentation, CI or tooling
+- docstrings, comments or formatting
+- the built-in filters and models in ``builtins.py`` and ``bandpasses.py``
+
+If your change can't have a test for another reason, please still open a PR.
+Leave a comment on it that says why and tags the maintainer listed under
+`Who to contact`_, who can make an exception.
+
+.. _`Who to contact`: https://github.com/sncosmo/sncosmo/blob/master/CONTRIBUTING.md#who-to-contact
+
+To run the same check locally, commit your work and then, from within the
+SNCosmo directory, run::
 
       git fetch upstream
       python .github/scripts/check_new_tests.py upstream/master HEAD
