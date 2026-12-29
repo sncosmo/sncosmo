@@ -13,6 +13,7 @@ v2.13.4 (2026-12-29)
 
 - Fix error when SALT2 and SALT3 models are given integer wavelengths (#421)
 - Improve the read_lc() error for a keyword the chosen format does not support, naming the formats that accept it (#426, #430)
+- Stop providing wheels for 32-bit Windows, which NumPy 2.6 and SciPy have no wheels for (#441)
 
 v2.13.3 (2026-12-15)
 ====================
