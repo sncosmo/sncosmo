@@ -1944,6 +1944,9 @@ class Model(_ModelBase):
         # independent arrays, so link the parameters again.
         self.__dict__.update(state)
         self._sync_parameter_arrays()
+        # Syncing takes the values of the source and effects, which are out of
+        # date if the model was already unlinked when it was pickled.
+        self._parameters[:] = state['_parameters']
 
 
 class PropagationEffect(_ModelBase):
