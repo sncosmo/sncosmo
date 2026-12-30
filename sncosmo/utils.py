@@ -250,6 +250,7 @@ def _download_file(remote_url, target):
     # Append a more informative error message to HTTPErrors, URLErrors.
     except HTTPError as e:
         e.msg = "{}. requested URL: {!r}".format(e.msg, remote_url)
+        e.close()  # The error holds the response open.
         raise
     except URLError as e:
         append_msg = (hasattr(e, 'reason') and hasattr(e.reason, 'errno') and
@@ -425,10 +426,15 @@ class DataMirror(object):
         return self._checked_rootdir
 
     def _fetch_redirects(self):
+        from urllib.error import HTTPError
         from urllib.request import urlopen
         import json
 
-        f = urlopen(self._remote_root + "redirects.json")
+        try:
+            f = urlopen(self._remote_root + "redirects.json")
+        except HTTPError as e:
+            e.close()  # The error holds the response open.
+            raise
         reader = codecs.getreader("utf-8")
         self._redirects = json.load(reader(f))
         f.close()

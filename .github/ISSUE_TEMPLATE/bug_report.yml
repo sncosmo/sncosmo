@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in SNCosmo fails or gives a wrong result
+body:
+  - type: textarea
+    id: script
+    attributes:
+      label: Script
+      description: A short script that reproduces the problem.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full error or wrong output.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: SNCosmo and Python versions
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I ran this script and confirmed that it fails.
+          required: true

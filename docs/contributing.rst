@@ -2,6 +2,11 @@
 Contributing
 ************
 
+Contributions are welcome. The `contribution policy`_ on GitHub says what a pull
+request needs and when it may be closed. This page covers how to make one.
+
+.. _`contribution policy`: https://github.com/sncosmo/sncosmo/blob/master/CONTRIBUTING.md
+
 Overview
 ========
 
@@ -21,16 +26,14 @@ https://github.com/sncosmo/sncosmo. Individual contributors make
 changes to their own copy (or "fork" or "clone" in git parlance) of
 the repository, e.g., https://github.com/kbarbary/sncosmo, then ask
 that their changes be merged into the "blessed" copy via a Pull
-Request (PR) on GitHub. A maintainer (currently Kyle) will review
-the changes in the PR, possibly ask for alterations, and then
-eventually merge the change.
+Request (PR) on GitHub. A maintainer will look at PRs that meet the
+`contribution policy`_, and may ask for changes, merge or decline.
 
 This seems overly complex at first glance, but there are two main
 benefits to this process: (1) Anyone is free to try out any crazy
 change they want and share it with the world on their own GitHub account,
-without affecting the "blessed" repository, and (2) Any proposed
-changes are reviewed and discussed by at least one person (the
-maintainer) before being merged in.
+without affecting the "blessed" repository, and (2) No contributed
+change is merged until a maintainer has looked at it.
 
 Detailed steps
 ==============
@@ -178,6 +181,27 @@ SNCosmo uses pytest to check that all of the code is running as expected. When
 you add new functionality to SNCosmo, you should write a test for that
 functionality. All of the tests can be found in the ``sncosmo/tests``
 directory.
+
+At least one test should fail without your change and pass with it. This is
+checked on every PR.
+
+Some changes don't need a test:
+
+- documentation, CI or tooling
+- docstrings, comments or formatting
+- the built-in filters and models in ``builtins.py`` and ``bandpasses.py``
+
+If your change can't have a test for another reason, please still open a PR.
+Leave a comment on it that says why and tags the maintainer listed under
+`Who to contact`_, who can make an exception.
+
+.. _`Who to contact`: https://github.com/sncosmo/sncosmo/blob/master/CONTRIBUTING.md#who-to-contact
+
+To run the same check locally, commit your work and then, from within the
+SNCosmo directory, run::
+
+      git fetch upstream
+      python .github/scripts/check_new_tests.py upstream/master HEAD
 
 When a new PR is created, the testsuite will be run automatically on a range
 of different machines and conditions using `tox`. You can run these same tests

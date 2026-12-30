@@ -11,9 +11,10 @@ build-backend = 'setuptools.build_meta'
 # Keep building PyPy wheels (off by default since cibuildwheel 3.0).
 enable = ["pypy"]
 # Skip free-threaded builds (astropy re-enables the GIL on import, so they
-# give no benefit yet) and PyPy 3.12 (numpy>=2.5 ships no PyPy wheels, so
-# its build would compile numpy).
-skip = ["cp31?t-*", "pp312-*"]
+# give no benefit yet), PyPy 3.12 (numpy>=2.5 ships no PyPy wheels, so its
+# build would compile numpy) and 32-bit Windows (numpy>=2.6 ships no wheels
+# for it, and scipy doesn't support it).
+skip = ["cp31?t-*", "pp312-*", "*-win32"]
 
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64"]

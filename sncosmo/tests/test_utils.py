@@ -1,7 +1,10 @@
 # Licensed under a 3-clause BSD style license - see LICENSES
 
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from tempfile import mkdtemp
+from urllib.error import HTTPError
 
 import numpy as np
 import pytest
@@ -73,3 +76,35 @@ def test_data_mirror_rootdir():
     assert mirror.rootdir() == dirname
 
     os.rmdir(dirname)
+
+
+@pytest.fixture
+def forbidden_url():
+    """URL of a local server that answers every request with a 403 error."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_error(403)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        yield "http://127.0.0.1:{}/".format(server.server_port)
+        server.shutdown()
+        thread.join()
+
+
+def test_download_file_closes_failed_response(forbidden_url, tmp_path):
+    url = forbidden_url + "data.dat"
+    with pytest.raises(HTTPError, match=url) as excinfo:
+        utils.download_file(url, str(tmp_path / "data.dat"))
+    assert excinfo.value.fp.closed
+
+
+def test_data_mirror_closes_failed_response(forbidden_url, tmp_path):
+    mirror = utils.DataMirror(str(tmp_path), forbidden_url)
+    with pytest.raises(HTTPError) as excinfo:
+        mirror.abspath("data.dat")
+    assert excinfo.value.fp.closed
