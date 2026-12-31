@@ -1,5 +1,6 @@
 # Licensed under a 3-clause BSD style license - see LICENSES
 
+import pickle
 import copy
 from io import StringIO
 
@@ -330,6 +331,41 @@ class TestModel:
         ans = max(self.model.source.minwave() * (1.+z),
                   self.model.effects[0].minwave())
         assert self.model.minwave() == ans
+
+    def test_pickle_keeps_parameters_linked(self):
+        model = sncosmo.Model(source=flatsource(),
+                              effects=[sncosmo.CCM89Dust()] * 2,
+                              effect_frames=['free', 'obs'],
+                              effect_names=['lens', 'mw'])
+        model.set(z=0.5, t0=3., amplitude=2., lensz=0.2, mwebv=0.1)
+        new = pickle.loads(pickle.dumps(model))
+        assert new.param_names == model.param_names
+        assert_allclose(new.parameters, model.parameters)
+
+        # Changes to the model must reach the source and effects.
+        new.set(amplitude=4., mwebv=0.3)
+        assert new.source.get('amplitude') == 4.
+        assert new.effects[1].get('ebv') == 0.3
+        assert model.source.get('amplitude') == 2.
+
+    def test_unpickle_unlinked_model(self):
+        """Models unpickled by earlier versions had parameters that were not
+        linked to the source and effects. If such a model was changed and
+        pickled again, the values of the model are the ones to keep."""
+
+        model = sncosmo.Model(source=flatsource(),
+                              effects=[sncosmo.CCM89Dust()],
+                              effect_frames=['obs'],
+                              effect_names=['mw'])
+        for component in [model.source, model.effects[0]]:
+            component._parameters = component._parameters.copy()
+        model.set(z=0.5, amplitude=2., mwebv=0.1)
+        assert model.source.get('amplitude') == 1.  # not linked
+
+        new = pickle.loads(pickle.dumps(model))
+        assert_allclose(new.parameters, model.parameters)
+        assert new.source.get('amplitude') == 2.
+        assert new.effects[0].get('ebv') == 0.1
 
     def test_maxwave(self):
         # at redshift zero, should be determined by source maxwave (20000)
