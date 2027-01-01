@@ -123,8 +123,11 @@ class Spectrum(object):
         ``bin_edges`` may be specified.
     wave_unit : `~astropy.units.Unit`
         Wavelength unit. Default is Angstroms.
-    unit : `~astropy.units.Unit`
+    unit : `~astropy.units.Unit` or `~astropy.units.LogUnit`
         Flux unit. Default is F_λ (erg / s / cm^2 / Angstrom).
+        For logarithmic units such as ``u.ABmag`` and ``u.STmag``, supply
+        ``fluxerr`` in the same unit or ``fluxcov`` in the squared unit.
+        Errors are propagated to first order, valid for small uncertainties.
     time : float
         The time associated with the spectrum. This is required if fitting a
         model to the spectrum.
@@ -163,15 +166,22 @@ class Spectrum(object):
 
         # Internally, flux is in F_lambda:
         if unit != FLAMBDA_UNIT:
-            unit_scale = unit.to(
-                FLAMBDA_UNIT, equivalencies=u.spectral_density(u.AA, self.wave)
-            )
-            self.flux = unit_scale * self.flux
+            equiv = u.spectral_density(self.wave * u.AA)
+            if isinstance(unit, u.LogUnit):
+                self.flux = unit.to(FLAMBDA_UNIT, np.asarray(self.flux, float),
+                                    equiv)
+                # F = F0 * 10**(k*x), with k = -0.4 for magnitudes.
+                # Propagate errors using dF/dx at each measured value.
+                k = unit.function_unit.to(u.dex)
+                scale = np.log(10.) * k * self.flux
+            else:
+                scale = unit.to(FLAMBDA_UNIT, equivalencies=equiv)
+                self.flux = scale * self.flux
+
             if self._fluxerr is not None:
-                self._fluxerr = unit_scale * self._fluxerr
+                self._fluxerr = np.abs(scale) * self._fluxerr
             if self._fluxcov is not None:
-                self._fluxcov = np.outer(unit_scale, unit_scale) \
-                    .dot(self._fluxcov)
+                self._fluxcov = np.outer(scale, scale) * self._fluxcov
         self._unit = FLAMBDA_UNIT
 
         self.time = time
