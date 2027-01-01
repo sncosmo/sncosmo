@@ -312,31 +312,33 @@ _BANDPASSES.alias('swope2::h', 'csphs')
 
 
 jwst_nircam_meta = {'filterset': 'jwst-nircam',
-                    'dataurl': 'http://www.stsci.edu/jwst/instruments/nircam'
-                               '/instrumentdesign/filters',
-                    'retrieved': '09 Sep 2014',
+                    'dataurl': 'https://jwst-docs.stsci.edu/'
+                               'jwst-near-infrared-camera/'
+                               'nircam-instrumentation/nircam-filters',
+                    'retrieved': '31 December 2026',
                     'description': 'James Webb Space Telescope NIRCAM '
-                                   'Wide+Medium filters'}
-for name, fname in [('f070w', 'bandpasses/nircam/jwst_nircam_f070w.dat'),
-                    ('f090w', 'bandpasses/nircam/jwst_nircam_f090w.dat'),
-                    ('f115w', 'bandpasses/nircam/jwst_nircam_f115w.dat'),
-                    ('f150w', 'bandpasses/nircam/jwst_nircam_f150w.dat'),
-                    ('f200w', 'bandpasses/nircam/jwst_nircam_f200w.dat'),
-                    ('f277w', 'bandpasses/nircam/jwst_nircam_f277w.dat'),
-                    ('f356w', 'bandpasses/nircam/jwst_nircam_f356w.dat'),
-                    ('f444w', 'bandpasses/nircam/jwst_nircam_f444w.dat'),
-                    ('f140m', 'bandpasses/nircam/jwst_nircam_f140m.dat'),
-                    ('f162m', 'bandpasses/nircam/jwst_nircam_f162m.dat'),
-                    ('f182m', 'bandpasses/nircam/jwst_nircam_f182m.dat'),
-                    ('f210m', 'bandpasses/nircam/jwst_nircam_f210m.dat'),
-                    ('f250m', 'bandpasses/nircam/jwst_nircam_f250m.dat'),
-                    ('f300m', 'bandpasses/nircam/jwst_nircam_f300m.dat'),
-                    ('f335m', 'bandpasses/nircam/jwst_nircam_f335m.dat'),
-                    ('f360m', 'bandpasses/nircam/jwst_nircam_f360m.dat'),
-                    ('f410m', 'bandpasses/nircam/jwst_nircam_f410m.dat'),
-                    ('f430m', 'bandpasses/nircam/jwst_nircam_f430m.dat'),
-                    ('f460m', 'bandpasses/nircam/jwst_nircam_f460m.dat'),
-                    ('f480m', 'bandpasses/nircam/jwst_nircam_f480m.dat')]:
+                                   'Wide+Medium filters (mean total system '
+                                   'throughputs, v7.0)'}
+for name, fname in [('f070w', 'bandpasses/nircam/v7.0/jwst_nircam_f070w.dat'),
+                    ('f090w', 'bandpasses/nircam/v7.0/jwst_nircam_f090w.dat'),
+                    ('f115w', 'bandpasses/nircam/v7.0/jwst_nircam_f115w.dat'),
+                    ('f150w', 'bandpasses/nircam/v7.0/jwst_nircam_f150w.dat'),
+                    ('f200w', 'bandpasses/nircam/v7.0/jwst_nircam_f200w.dat'),
+                    ('f277w', 'bandpasses/nircam/v7.0/jwst_nircam_f277w.dat'),
+                    ('f356w', 'bandpasses/nircam/v7.0/jwst_nircam_f356w.dat'),
+                    ('f444w', 'bandpasses/nircam/v7.0/jwst_nircam_f444w.dat'),
+                    ('f140m', 'bandpasses/nircam/v7.0/jwst_nircam_f140m.dat'),
+                    ('f162m', 'bandpasses/nircam/v7.0/jwst_nircam_f162m.dat'),
+                    ('f182m', 'bandpasses/nircam/v7.0/jwst_nircam_f182m.dat'),
+                    ('f210m', 'bandpasses/nircam/v7.0/jwst_nircam_f210m.dat'),
+                    ('f250m', 'bandpasses/nircam/v7.0/jwst_nircam_f250m.dat'),
+                    ('f300m', 'bandpasses/nircam/v7.0/jwst_nircam_f300m.dat'),
+                    ('f335m', 'bandpasses/nircam/v7.0/jwst_nircam_f335m.dat'),
+                    ('f360m', 'bandpasses/nircam/v7.0/jwst_nircam_f360m.dat'),
+                    ('f410m', 'bandpasses/nircam/v7.0/jwst_nircam_f410m.dat'),
+                    ('f430m', 'bandpasses/nircam/v7.0/jwst_nircam_f430m.dat'),
+                    ('f460m', 'bandpasses/nircam/v7.0/jwst_nircam_f460m.dat'),
+                    ('f480m', 'bandpasses/nircam/v7.0/jwst_nircam_f480m.dat')]:
     _BANDPASSES.register_loader(name, load_bandpass_remote_um,
                                 args=(fname,), meta=jwst_nircam_meta)
 
