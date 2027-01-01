@@ -84,8 +84,11 @@ out. Options: approve / edit (maintainer supplies changes, then re-show).
 
 1. Read `__version__` in `sncosmo/__init__.py`. If it differs from the last
    tag (without the `v`), **stop and ask** which is the base version.
-2. Propose patch, minor, or major per the semantic-versioning note at the top
-   of `docs/history.rst`, with one line of reasoning drawn from the changes.
+2. Propose patch, minor, or major per "Choosing the version number" in
+   `docs/contributing.rst`, with one line of reasoning that names the change
+   that sets the version. If a change fits none of the cases there, say so.
+   If a change affects the results of existing filters or models and the
+   approved changelog entry does not say so, point that out.
 3. **Checkpoint:** options are the proposed version first, then the other
    two bumps. Give each option a `preview` showing exactly what that choice
    writes: the full `docs/history.rst` block with that version's header,
