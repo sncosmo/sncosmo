@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+import astropy.units as u
 from astropy.table import Table
 from numpy.testing import assert_allclose
 
@@ -176,3 +177,39 @@ class TestSpectrum:
         # set model to true parameters and compare to fit results.
         self.model.set(**self.params)
         assert_allclose(res.parameters, self.model.parameters, rtol=1.e-3)
+
+
+@pytest.mark.parametrize('unit', [u.ABmag, u.STmag, u.mag(u.Jy)])
+def test_magnitude_flux(unit):
+    """Convert the actual magnitudes, including zero and negative values."""
+    wave = np.linspace(4000., 8000., 5)
+    mag = np.array([-1., 0., 15., 20., 20.])
+    spec = sncosmo.Spectrum(wave, mag, unit=unit)
+    expected = (mag * unit).to_value(
+        u.erg / u.s / u.cm**2 / u.AA, u.spectral_density(wave * u.AA))
+    assert_allclose(spec.flux, expected)
+
+
+@pytest.mark.parametrize('unit', [
+    u.ABmag, u.STmag, u.dex(u.Jy), u.dB(u.Jy), u.Jy, u.W / u.m**2 / u.nm
+])
+def test_flux_unit_uncertainties(unit):
+    """Check the local slope at each bin, including correlated errors."""
+    wave = np.linspace(4000., 8000., 5)
+    values = np.array([-1., 0., 0.5, 1., 2.])
+    errors = np.linspace(0.01, 0.05, 5)
+    cov = np.diag(errors**2)
+    cov[0, 2] = cov[2, 0] = -0.5 * errors[0] * errors[2]
+
+    def flux(x):
+        return (x * unit).to_value(
+            u.erg / u.s / u.cm**2 / u.AA, u.spectral_density(wave * u.AA))
+
+    step = 1.e-5
+    slope = (flux(values + step) - flux(values - step)) / (2 * step)
+    spec = sncosmo.Spectrum(wave, values, fluxerr=errors, unit=unit)
+    assert_allclose(spec.fluxerr, np.abs(slope) * errors)
+
+    spec_cov = sncosmo.Spectrum(wave, values, fluxcov=cov, unit=unit)
+    assert_allclose(spec_cov.fluxcov, slope[:, None] * cov * slope)
+    assert_allclose(spec_cov.fluxerr, spec.fluxerr)
