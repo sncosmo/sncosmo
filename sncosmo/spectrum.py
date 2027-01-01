@@ -164,14 +164,15 @@ class Spectrum(object):
         # Internally, flux is in F_lambda:
         if unit != FLAMBDA_UNIT:
             unit_scale = unit.to(
-                FLAMBDA_UNIT, equivalencies=u.spectral_density(u.AA, self.wave)
+                FLAMBDA_UNIT,
+                equivalencies=u.spectral_density(self.wave * u.AA)
             )
             self.flux = unit_scale * self.flux
             if self._fluxerr is not None:
                 self._fluxerr = unit_scale * self._fluxerr
             if self._fluxcov is not None:
                 self._fluxcov = np.outer(unit_scale, unit_scale) \
-                    .dot(self._fluxcov)
+                    * self._fluxcov
         self._unit = FLAMBDA_UNIT
 
         self.time = time
@@ -267,7 +268,9 @@ class Spectrum(object):
         weight_matrix = overlaps / total_overlaps[:, None]
 
         new_flux = weight_matrix.dot(self.flux)
-        new_fluxcov = weight_matrix.dot(self.fluxcov.dot(weight_matrix.T))
+        new_fluxcov = None
+        if self.has_uncertainties():
+            new_fluxcov = weight_matrix.dot(self.fluxcov.dot(weight_matrix.T))
 
         return Spectrum(
             bin_edges=new_bin_edges,
