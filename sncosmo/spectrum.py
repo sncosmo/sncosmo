@@ -162,6 +162,10 @@ class Spectrum(object):
         self._wave_unit = u.AA
 
         # Internally, flux is in F_lambda:
+        if isinstance(unit, u.function.FunctionUnitBase):
+            raise ValueError(
+                f"logarithmic flux unit {unit} is not supported; convert the "
+                "flux to a linear spectral flux density unit first")
         if unit != FLAMBDA_UNIT:
             unit_scale = unit.to(
                 FLAMBDA_UNIT, equivalencies=u.spectral_density(u.AA, self.wave)
