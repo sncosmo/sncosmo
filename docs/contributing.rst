@@ -273,6 +273,38 @@ Maintainers using `Claude Code <https://claude.com/claude-code>`_ can run
 approval checkpoint before each change. See ``.claude/skills/release/`` for
 details.
 
+**Choosing the version number**
+
+The change with the largest effect sets the version:
+
+- **Patch** (2.14.0 to 2.14.1): bug fixes, new built-in filters, and new
+  built-in models or model versions that don't change a default.
+- **Minor** (2.14.1 to 2.15.0): updated curves for existing filters, a new
+  default version of a model, new features, or dropping support for a Python
+  version.
+- **Major** (2.15.0 to 3.0.0): changes that break existing code.
+
+Correcting a filter or model that doesn't match its published source is a bug
+fix. If a release changes the results of existing filters or models, say so in
+``docs/history.rst``, with the size of the change if it is known.
+
+**When to release**
+
+Releases are made when there are changes worth releasing, normally on a
+Tuesday. Urgent fixes, such as for wrong results or a broken install, may be
+released on any day.
+
+Planned work is tracked in the `milestones`_. Unfinished work moves to the next
+milestone rather than delaying a release.
+
+If ``master`` already has changes that don't belong in an urgent patch, either
+release them together as a minor version, or create a branch from the last
+release tag and cherry-pick the fix onto it. ``/release`` only works from
+``master``, so a release from another branch has to follow the steps above by
+hand.
+
+.. _`milestones`: https://github.com/sncosmo/sncosmo/milestones
+
 **Packaging and Docs**
 
 - GitHub Actions will trigger after each release and build compiled wheels and
