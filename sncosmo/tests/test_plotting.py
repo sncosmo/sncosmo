@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from astropy.table import Table
 
 import sncosmo
 
@@ -25,3 +26,19 @@ class TestPlotLC:
     def test_plotmodel(self):
         fig = sncosmo.plot_lc(model=self.model, bands=['bessellb', 'bessellr'])
         assert isinstance(fig, Figure)
+
+    @pytest.mark.parametrize('as_bandpass', [False, True])
+    def test_plotdata_select_bands(self, as_bandpass):
+        """Bands to plot can be given by name or as Bandpass objects."""
+        data = Table({'time': [10., 20., 30.],
+                      'band': ['bessellb', 'bessellv', 'bessellr'],
+                      'flux': [1., 1., 1.],
+                      'fluxerr': [0.1, 0.1, 0.1],
+                      'zp': [25., 25., 25.],
+                      'zpsys': ['ab', 'ab', 'ab']})
+        bands = ['bessellb', 'bessellr']
+        if as_bandpass:
+            bands = [sncosmo.get_bandpass(band) for band in bands]
+        fig = sncosmo.plot_lc(data, bands=bands)
+        plotted = [text.get_text() for ax in fig.axes for text in ax.texts]
+        assert plotted == ['bessellb', 'bessellr']

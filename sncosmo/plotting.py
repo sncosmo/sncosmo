@@ -218,7 +218,7 @@ def plot_lc(data=None, model=None, bands=None, zp=25., zpsys='ab',
     elif bands is None:
         bands = set(data.band)
     else:
-        bands = set(data.band) & set(bands)
+        bands = set(data.band) & {get_bandpass(b) for b in bands}
 
     # ensure bands is a list of Bandpass objects
     bands = [get_bandpass(b) for b in bands]
