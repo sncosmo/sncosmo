@@ -42,6 +42,18 @@ def test_bin_edges_log():
     assert_allclose(wave, spec.wave, rtol=1.e-5)
 
 
+@pytest.mark.parametrize('unit', ['ABmag', 'STmag', 'mag', 'dB'])
+def test_logarithmic_flux_units_rejected(unit):
+    import astropy.units as u
+
+    wave = np.linspace(4000., 8000., 5)
+    flux = np.full(5, 20.)
+    units = {'ABmag': u.ABmag, 'STmag': u.STmag,
+             'mag': u.mag(u.Jy), 'dB': u.dB(u.Jy)}
+    with pytest.raises(ValueError, match='logarithmic flux unit'):
+        sncosmo.Spectrum(wave, flux, fluxerr=np.full(5, 0.1), unit=units[unit])
+
+
 @pytest.mark.might_download
 class TestSpectrum:
     def setup_class(self):
