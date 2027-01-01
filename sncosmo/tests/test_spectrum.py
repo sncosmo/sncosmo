@@ -120,6 +120,26 @@ class TestSpectrum:
 
         assert_allclose(bandflux_highres, bandflux_lowres, rtol=1.e-3)
 
+    def test_single_band_multi_zp(self):
+        """Check a single band with several zeropoints or magnitude systems.
+
+        This should be the same as repeating the band.
+        """
+        zp = [23., 25., 27.]
+        flux, cov = self.spectrum.bandfluxcov('bessellb', zp, 'ab')
+        flux_multi, cov_multi = self.spectrum.bandfluxcov(3 * ['bessellb'],
+                                                          zp, 'ab')
+
+        assert_allclose(self.spectrum.bandflux('bessellb', zp, 'ab'),
+                        flux_multi)
+        assert_allclose(flux, flux_multi)
+        assert_allclose(cov, cov_multi)
+
+        magsys = sncosmo.CompositeMagSystem(bands={'bessellb': ('ab', 0.5)})
+        mag = self.spectrum.bandmag('bessellb', 'ab')
+        assert_allclose(self.spectrum.bandmag('bessellb', ['ab', magsys]),
+                        [mag, mag + 0.5])
+
     def test_bandfluxcov(self):
         """Check synthetic photometry with covariance."""
         bands = ['sdssg', 'sdssr', 'sdssi']

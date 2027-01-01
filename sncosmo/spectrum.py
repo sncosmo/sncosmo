@@ -438,7 +438,7 @@ class Spectrum(object):
             to the requested zeropoint. Return value is `float` if all
             input parameters are scalars, `~numpy.ndarray` otherwise.
         """
-        ndim = np.ndim(band)
+        ndim = np.broadcast(band, zp, zpsys).ndim
 
         band_weights = self._band_weights(band, zp, zpsys)
         band_flux = band_weights.dot(self.flux)
@@ -470,7 +470,7 @@ class Spectrum(object):
             Covariance on ``bandflux``. If ``bandflux`` is an array, this
             will be a 2-d array.
         """
-        ndim = np.ndim(band)
+        ndim = np.broadcast(band, zp, zpsys).ndim
 
         band_weights = self._band_weights(band, zp, zpsys)
         band_flux = band_weights.dot(self.flux)
