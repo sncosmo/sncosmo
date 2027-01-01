@@ -340,6 +340,19 @@ for name, fname in [('f070w', 'bandpasses/nircam/jwst_nircam_f070w.dat'),
     _BANDPASSES.register_loader(name, load_bandpass_remote_um,
                                 args=(fname,), meta=jwst_nircam_meta)
 
+jwst_nircam_v7_meta = {
+    'filterset': 'jwst-nircam',
+    'dataurl': 'https://jwst-docs.stsci.edu/jwst-near-infrared-camera/'
+               'nircam-instrumentation/nircam-filters',
+    'retrieved': '31 December 2026',
+    'description': 'James Webb Space Telescope NIRCAM Double-wide+Narrow '
+                   'filters (mean total system throughputs, v7.0)'}
+for name in ['f150w2', 'f322w2', 'f164n', 'f187n', 'f212n', 'f323n', 'f405n',
+             'f466n', 'f470n']:
+    fname = 'bandpasses/nircam/v7.0/jwst_nircam_{}.dat'.format(name)
+    _BANDPASSES.register_loader(name, load_bandpass_remote_um,
+                                args=(fname,), meta=jwst_nircam_v7_meta)
+
 
 jwst_miri_meta = {
     'filterset': 'jwst-miri',
