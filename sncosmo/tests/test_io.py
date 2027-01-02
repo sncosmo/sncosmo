@@ -241,6 +241,94 @@ def test_roundtripping():
         os.unlink(f.name)
 
 
+def test_roundtripping_empty_meta_value():
+    """An empty string in the metadata can be written and read back."""
+    data = Table(lcdata, meta={'a': 1, 'b': '', 'c': 'one'})
+    for format in ['json', 'ascii', 'salt2']:
+        f = NamedTemporaryFile(delete=False)
+        f.close()  # close to ensure that we can open it in write_lc()
+
+        sncosmo.write_lc(data, f.name, format=format, raw=True,
+                         pedantic=False)
+        result = sncosmo.read_lc(f.name, format=format)
+
+        assert dict(result.meta) == data.meta
+
+        os.unlink(f.name)
+
+
+def test_read_lc_meta_without_key():
+    for format in ['ascii', 'salt2']:
+        f = StringIO("@ 1\ntime band flux fluxerr zp zpsys\n")
+        with pytest.raises(ValueError, match='metadata line'):
+            sncosmo.read_lc(f, format=format)
+
+
+@pytest.mark.parametrize('delim', ['\t', ',', ', ', '|'])
+def test_roundtripping_ascii_delim_meta(delim, tmp_path):
+    """Metadata written with a custom delimiter can be read back."""
+    data = Table(lcdata, meta={'a': 1, 'b': '', 'c': 'one two', 'd': 0.5})
+    fname = str(tmp_path / 'lc.dat')
+
+    sncosmo.write_lc(data, fname, format='ascii', delim=delim)
+    result = sncosmo.read_lc(fname, format='ascii', delim=delim)
+
+    assert dict(result.meta) == data.meta
+
+
+@pytest.mark.parametrize('format', ['ascii', 'salt2'])
+def test_read_lc_meta_whitespace(format):
+    """Metadata is split on the first whitespace, not only on a space."""
+    f = StringIO("@a\t1\n@b \t 0.5\n@c\tone two\n@d one\ttwo\n")
+    meta = sncosmo.read_lc(f, format=format).meta
+    assert dict(meta) == {'a': 1, 'b': 0.5, 'c': 'one two', 'd': 'one\ttwo'}
+
+
+def test_read_lc_delim_keeps_space_separated_meta():
+    """A space still ends the key if the data has another delimiter."""
+    f = StringIO("@z 0.5\n@ref Smith, Jones\ntime,band\n1.,sdssg\n")
+    data = sncosmo.read_lc(f, format='ascii', delim=',')
+    assert dict(data.meta) == {'z': 0.5, 'ref': 'Smith, Jones'}
+    assert data.colnames == ['time', 'band']
+
+
+@pytest.mark.parametrize('line', ['@', '@ 1', '@\t1', '@,1'])
+def test_read_lc_delim_meta_without_key(line):
+    f = StringIO(line + "\ntime,band\n1.,sdssg\n")
+    with pytest.raises(ValueError, match='metadata line'):
+        sncosmo.read_lc(f, format='ascii', delim=',')
+
+
+@pytest.mark.parametrize('delim', [',', ';', '|'])
+def test_read_lc_warns_if_delim_forgotten(delim):
+    lines = ["@z 0.5", "time band flux", "1. sdssg 2."]
+    text = "\n".join(lines).replace(' ', delim)
+
+    with pytest.warns(UserWarning) as record:
+        sncosmo.read_lc(StringIO(text), format='ascii')
+    assert len(record) == 1
+    assert f"pass delim={delim!r}" in str(record[0].message)
+    assert record[0].filename == __file__  # points at the read_lc() call
+
+    # No warning if delim is given (warnings are errors in the tests).
+    data = sncosmo.read_lc(StringIO(text), format='ascii', delim=delim)
+    assert data.colnames == ['time', 'band', 'flux']
+    assert data.meta['z'] == 0.5
+
+
+def test_read_lc_no_delim_warning():
+    """Delimiter characters outside the column names do not warn."""
+    f = StringIO("@ref Smith, Jones; a|b\ntime band\n1. a,b;c|d\n")
+    data = sncosmo.read_lc(f, format='ascii')
+    assert data.meta['ref'] == 'Smith, Jones; a|b'
+    assert data['band'][0] == 'a,b;c|d'
+
+    # An explicit delim means that the column name is intended.
+    f = StringIO("time flux,err\n1. 2.\n")
+    data = sncosmo.read_lc(f, format='ascii', delim=' ')
+    assert data.colnames == ['time', 'flux,err']
+
+
 def test_write_lc_salt2():
     """Extra test to see if column renaming works"""
     f = NamedTemporaryFile(delete=False)

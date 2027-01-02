@@ -5,6 +5,8 @@ import inspect
 import json
 import math
 import os
+import re
+import warnings
 from collections import OrderedDict
 
 import numpy as np
@@ -37,6 +39,35 @@ def _cast_str(s):
             return float(s)
         except ValueError:
             return s.strip()
+
+
+def _parse_meta_line(line, delim=None):
+    """Split a metadata line into its key and value.
+
+    The key ends at the first whitespace or `delim`, whichever comes first.
+    The value is an empty string if nothing follows the key.
+
+    Parameters
+    ----------
+    line : str
+        Line starting with a one-character metadata designator.
+    delim : str, optional
+        Delimiter that can separate the key and value, besides whitespace.
+
+    Returns
+    -------
+    key : str
+    value : int, float or str
+    """
+    pattern = r'\s'
+    # Ignore whitespace around the delimiter: it may be stripped from the line.
+    if delim is not None and delim.strip():
+        pattern += '|' + re.escape(delim.strip())
+
+    key, *val = re.split(pattern, line[1:], maxsplit=1)
+    if len(key) == 0:  # Key must exist.
+        raise ValueError('Incorrectly formatted metadata line: ' + line)
+    return key, _cast_str(val[0]) if val else ''
 
 
 def read_griddata_ascii(name_or_obj):
@@ -261,17 +292,22 @@ def _read_ascii(f, delim=None, metachar='@', commentchar='#'):
         if not readingdata:
             # Read metadata
             if line[0] == metachar:
-                pos = line.find(' ')  # Find first space.
-                if pos in [-1, 1]:  # Space must exist and key must exist.
-                    raise ValueError('Incorrectly formatted metadata line: ' +
-                                     line)
-                meta[line[1:pos]] = _cast_str(line[pos:])
+                key, val = _parse_meta_line(line, delim)
+                meta[key] = val
                 continue
 
             # Read header line
             for item in line.split(delim):
                 colnames.append(item.strip())
                 cols.append([])
+            if delim is None:
+                found = re.search('[,;|]', line)
+                if found:
+                    # stacklevel: point at the code calling read_lc().
+                    warnings.warn(f"Header line {line!r} contains "
+                                  f"{found[0]!r}. Did you mean to pass "
+                                  f"delim={found[0]!r} to read_lc()?",
+                                  stacklevel=3)
             readingdata = True
             continue
 
@@ -335,11 +371,8 @@ def _read_salt2(name_or_obj, read_covmat=False, expand_bands=False):
         if not readingdata:
             # Read metadata
             if line[0] == '@':
-                pos = line.find(' ')  # Find first space.
-                if pos in [-1, 1]:  # Space must exist and key must exist.
-                    raise ValueError('Incorrectly formatted metadata line: ' +
-                                     line)
-                meta[line[1:pos]] = _cast_str(line[pos:])
+                key, val = _parse_meta_line(line)
+                meta[key] = val
                 continue
 
             # Read header line
@@ -540,11 +573,13 @@ def read_lc(file_or_dir, format='ascii', **kwargs):
 
     delim : str, optional
         **[ascii only]** Used to split entries on a line. Default is `None`.
-        Extra whitespace is ignored.
+        Extra whitespace is ignored. If it is not given and a column name
+        contains ``,``, ``;`` or ``|``, a warning is issued.
     metachar : str, optional
         **[ascii only]** Lines whose first non-whitespace character is
         `metachar` are treated as metadata lines, where the key and value
-        are split on the first whitespace. Default is ``'@'``
+        are split on the first whitespace or `delim`. The value is an empty
+        string if nothing follows the key. Default is ``'@'``
     commentchar : str, optional
         **[ascii only]** One-character string indicating a comment. Default is
         '#'.
